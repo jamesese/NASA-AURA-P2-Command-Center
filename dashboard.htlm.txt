@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NASA AURA-P2 | Orbital Control Center</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --nasa-blue: #0b3d91;
+      --nasa-red: #fc3d21;
+      --neon-blue: #00f0ff;
+      --neon-green: #00ff66;
+      --neon-purple: #7000ff;
+      --bg-dark: #02040a;
+      --card-bg: rgba(10, 16, 30, 0.75);
+      --card-border: rgba(0, 240, 255, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* DEEP SPACE & NEBULA BACKGROUND EFFECT */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: 
+        radial-gradient(circle at 20% 30%, rgba(112, 0, 255, 0.15), transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(11, 61, 145, 0.25), transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.08), transparent 60%);
+      z-index: -2;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: 
+        radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 40px 70px, rgba(0, 240, 255, 0.8), rgba(0,0,0,0)),
+        radial-gradient(1px 1px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 160px 120px, rgba(255, 255, 255, 0.9), rgba(0,0,0,0)),
+        radial-gradient(1.5px 1.5px at 230px 190px, rgba(0, 240, 255, 0.7), rgba(0,0,0,0));
+      background-repeat: repeat;
+      background-size: 300px 300px;
+      opacity: 0.6;
+      animation: starsTwinkle 4s infinite linear alternate;
+      z-index: -1;
+    }
+
+    @keyframes starsTwinkle {
+      0% { opacity: 0.4; transform: scale(1); }
+      100% { opacity: 0.8; transform: scale(1.02); }
+    }
+
+    /* HEADER */
+    header {
+      background: rgba(2, 4, 10, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nasa-badge {
+      background: linear-gradient(135deg, var(--nasa-red), #b91c1c);
+      color: #fff;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      letter-spacing: 2px;
+      box-shadow: 0 0 12px rgba(252, 61, 33, 0.5);
+    }
+
+    .system-title {
+      font-size: 1.1em;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #fff, var(--neon-blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+    }
+
+    .nav-tab {
+      background: rgba(10, 16, 30, 0.6);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 8px 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.8em;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .nav-tab.active {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--neon-blue);
+      color: var(--neon-blue);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8em;
+      color: var(--neon-green);
+      background: rgba(0, 255, 102, 0.1);
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      font-family: monospace;
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.2);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--neon-green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--neon-green);
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* AUTH OVERLAY */
+    .auth-overlay {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-grow: 1;
+      padding: 20px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.7);
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75em;
+      color: var(--neon-blue);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+    }
+
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      background: rgba(2, 4, 10, 0.8);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: #fff;
+      font-family: monospace;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--neon-blue);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--nasa-blue), var(--neon-purple));
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 0.85em;
+      box-shadow: 0 0 15px rgba(11, 61, 145, 0.4);
+    }
+
+    .btn:hover {
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--nasa-red), #991b1b);
+      box-shadow: 0 0 15px rgba(252, 61, 33, 0.4);
+    }
+
+    .btn-danger:hover {
+      box-shadow: 0 0 25px rgba(252, 61, 33, 0.7);
+    }
+
+    /* DASHBOARD */
+    .main-viewport {
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 0 20px;
+      width: 100%;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .grid-2-1 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 18px;
+      border-radius: 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    .metric-val {
+      font-size: 2em;
+      font-weight: 800;
+      margin-top: 6px;
+      font-family: monospace;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+    }
+
+    .metric-unit {
+      font-size: 0.5em;
+      color: var(--text-muted);
+    }
+
+    /* OPTICAL FEED */
+    .video-container {
+      width: 100%;
+      height: 380px;
+      background: #000;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--card-border);
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.9);
+    }
+
+    .video-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(2, 4, 10, 0.8);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.75em;
+      font-family: monospace;
+      color: var(--neon-blue);
+      border: 1px solid var(--card-border);
+    }
+
+    /* SWITCHES */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .control-row:last-child { border-bottom: none; }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 24px;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255, 255, 255, 0.1);
+      transition: .3s;
+      border-radius: 24px;
+      border: 1px solid var(--card-border);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #fff;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--neon-blue);
+      box-shadow: 0 0 12px var(--neon-blue);
+    }
+
+    input:checked + .slider:before { transform: translateX(24px); }
+
+    input[type="range"] {
+      width: 100%;
+      margin-top: 8px;
+      accent-color: var(--neon-blue);
+    }
+
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: monospace;
+      font-size: 0.8em;
+    }
+
+    .log-table th {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--card-border);
+      color: var(--neon-blue);
+    }
+
+    .log-table td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.05);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="nasa-badge">NASA</span>
+      <span class="system-title">AURA-P2 // ORBITAL GROUND CONTROL</span>
+    </div>
+
+    <div id="nav-container" class="nav-tabs hidden">
+      <button class="nav-tab active" onclick="switchTab('telemetry')">TELEMETRY</button>
+      <button class="nav-tab" onclick="switchTab('controls')">CONTROLS</button>
+      <button class="nav-tab" onclick="switchTab('logs')">LOGS</button>
+    </div>
+
+    <div id="live-indicator" class="status-badge hidden">
+      <span class="pulse-dot"></span> TELEMETRY LINK ONLINE
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <div id="login-screen" class="auth-overlay">
+    <div class="card auth-card">
+      <h2 style="margin-top:0; font-size:1.4em; letter-spacing:1px;">OPERATOR ACCESS</h2>
+      <p style="color:var(--text-muted); font-size:0.8em; margin-bottom:24px;">ZERO-G PLANT HABITAT CONTROLLER</p>
+      
+      <div class="form-group">
+        <label>Operator ID</label>
+        <input type="text" id="username" value="NASA_ADMIN">
+      </div>
+      
+      <div class="form-group">
+        <label>Security Key</label>
+        <input type="password" id="password" value="Artemis2026">
+      </div>
+      
+      <button class="btn" style="width:100%; margin-top:10px;" onclick="login()">INITIALIZE LINK</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard-screen" class="main-viewport hidden">
+
+    <div class="grid-4">
+      <div class="metric-card">
+        <label>Moisture Index</label>
+        <div id="val-moisture" class="metric-val">2,100 <span class="metric-unit">RAW</span></div>
+      </div>
+      <div class="metric-card">
+        <label>Light Output</label>
+        <div id="val-light-pct" class="metric-val">80 <span class="metric-unit">%</span></div>
+      </div>
+      <div class="metric-card">
+        <label>Irrigation Loop</label>
+        <div id="val-pump" class="metric-val" style="color:var(--neon-green);">STANDBY</div>
+      </div>
+      <div class="metric-card">
+        <label>Media Saturation</label>
+        <div id="val-sat" class="metric-val">52 <span class="metric-unit">%</span></div>
+      </div>
+    </div>
+
+    <!-- TAB 1 -->
+    <div id="tab-telemetry">
+      <div class="grid-2-1">
+        <div class="card">
+          <h3 style="margin-top:0; font-size:0.85em; color:var(--neon-blue); letter-spacing:1px;">LIVE OPTICAL FEED (ESP32-CAM)</h3>
+          <div class="video-container">
+            <div class="video-overlay">CAM_01 // HABITAT POD // 1080P 30FPS</div>
+            <img id="camera-stream" src="https://via.placeholder.com/800x450/02040a/00f0ff?text=AURA-P2+OPTICAL+FEED+ACTIVE" style="width:100%; height:100%; object-fit:cover;" alt="Optical Stream">
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0; font-size:0.85em; color:var(--neon-blue); letter-spacing:1px;">HISTORICAL MOISTURE TELEMETRY</h3>
+          <div style="height: 320px;">
+            <canvas id="moistureChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 -->
+    <div id="tab-controls" class="hidden">
+      <div class="grid-2-1">
+        
+        <div class="card">
+          <h3 style="margin-top:0; font-size:0.85em; color:var(--neon-blue); margin-bottom:20px; letter-spacing:1px;">RELAY COMMAND OVERRIDES</h3>
+
+          <div class="control-row">
+            <div>
+              <strong>Automation Loop</strong>
+              <div style="font-size:0.75em; color:var(--text-muted);">Main algorithmic controller</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="master-toggle" checked onchange="toggleComponent('master', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="control-row" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong>Overhead LED Array</strong>
+                <div style="font-size:0.75em; color:var(--text-muted);">Phototropism array panel</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="light-toggle" checked onchange="toggleComponent('light', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div style="margin-top:14px;">
+              <label>PWM Intensity Scale (<span id="bright-lbl">80</span>%)</label>
+              <input type="range" id="brightness-slider" min="0" max="100" value="80" oninput="updateBrightness(this.value)">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div>
+              <strong>Manual Fluid Pulse</strong>
+              <div style="font-size:0.75em; color:var(--text-muted);">Fire 1.2s micro-dose (~1.0 mL)</div>
+            </div>
+            <button class="btn btn-danger" onclick="triggerPump()">TRIGGER PULSE</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0; font-size:0.85em; color:var(--neon-blue); margin-bottom:20px; letter-spacing:1px;">SYSTEM PARAMETERS</h3>
+          
+          <div class="form-group">
+            <label>Moisture Limit (RAW)</label>
+            <input type="number" id="cfg-dry" value="2500">
+          </div>
+
+          <div class="form-group">
+            <label>Pulse Time (ms)</label>
+            <input type="number" id="cfg-pulse" value="1200">
+          </div>
+
+          <div class="form-group">
+            <label>Soak Time (ms)</label>
+            <input type="number" id="cfg-soak" value="20000">
+          </div>
+
+          <button class="btn" style="width:100%; margin-top:10px;" onclick="saveThresholds()">SAVE PARAMETERS</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- TAB 3 -->
+    <div id="tab-logs" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0; font-size:0.85em; color:var(--neon-blue); margin-bottom:20px; letter-spacing:1px;">REAL-TIME SYSTEM LOGS</h3>
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>TIME</th>
+              <th>TYPE</th>
+              <th>PIN</th>
+              <th>MESSAGE</th>
+            </tr>
+          </thead>
+          <tbody id="log-body">
+            <tr>
+              <td>00:00:01</td>
+              <td>[SYSTEM]</td>
+              <td>--</td>
+              <td>AURA-P2 HABITAT CONTROLLER ONLINE</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let chart;
+
+    function login() {
+      const u = document.getElementById('username').value;
+      const p = document.getElementById('password').value;
+
+      if (u === "NASA_ADMIN" && p === "Artemis2026") {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('dashboard-screen').classList.remove('hidden');
+        document.getElementById('nav-container').classList.remove('hidden');
+        document.getElementById('live-indicator').classList.remove('hidden');
+        initChart();
+        addLog("AUTH", "--", "Operator Session Established.");
+      } else {
+        alert("Access Denied: Invalid Credentials.");
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('tab-telemetry').classList.add('hidden');
+      document.getElementById('tab-controls').classList.add('hidden');
+      document.getElementById('tab-logs').classList.add('hidden');
+
+      if (tabName === 'telemetry') {
+        document.getElementById('tab-telemetry').classList.remove('hidden');
+        event.target.classList.add('active');
+      } else if (tabName === 'controls') {
+        document.getElementById('tab-controls').classList.remove('hidden');
+        event.target.classList.add('active');
+      } else if (tabName === 'logs') {
+        document.getElementById('tab-logs').classList.remove('hidden');
+        event.target.classList.add('active');
+      }
+    }
+
+    function toggleComponent(comp, state) {
+      addLog("COMMAND", comp.toUpperCase(), `Relay: ${state ? 'ENABLED' : 'DISABLED'}`);
+    }
+
+    function updateBrightness(val) {
+      document.getElementById('bright-lbl').innerText = val;
+      document.getElementById('val-light-pct').innerHTML = `${val} <span class="metric-unit">%</span>`;
+    }
+
+    function triggerPump() {
+      const btn = document.getElementById('val-pump');
+      btn.innerText = "INJECTING";
+      btn.style.color = "var(--nasa-red)";
+      addLog("ACTUATOR", "GPIO 25", "Manual fluid pulse active (1.2s)");
+
+      setTimeout(() => {
+        btn.innerText = "STANDBY";
+        btn.style.color = "var(--neon-green)";
+        addLog("ACTUATOR", "GPIO 25", "Pulse complete. Soak active.");
+      }, 1200);
+    }
+
+    function saveThresholds() {
+      const dry = document.getElementById('cfg-dry').value;
+      const pulse = document.getElementById('cfg-pulse').value;
+      addLog("CONFIG", "EEPROM", `Limits: DRY=${dry}, PULSE=${pulse}ms`);
+      alert("Parameters saved to board EEPROM.");
+    }
+
+    function addLog(cat, pin, msg) {
+      const body = document.getElementById('log-body');
+      const time = new Date().toISOString().substring(11, 19);
+      const row = `<tr>
+        <td>${time}</td>
+        <td>[${cat}]</td>
+        <td>${pin}</td>
+        <td>${msg}</td>
+      </tr>`;
+      body.innerHTML = row + body.innerHTML;
+    }
+
+    function initChart() {
+      const ctx = document.getElementById('moistureChart').getContext('2d');
+      chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['12:00', '12:05', '12:10', '12:15', '12:20', '12:25'],
+          datasets: [{
+            label: 'Moisture',
+            data: [2600, 2550, 2510, 2100, 2150, 2120],
+            borderColor: '#00f0ff',
+            backgroundColor: 'rgba(0, 240, 255, 0.1)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(0, 240, 255, 0.1)' }, ticks: { color: '#64748b' } },
+            y: { grid: { color: 'rgba(0, 240, 255, 0.1)' }, ticks: { color: '#64748b' } }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
